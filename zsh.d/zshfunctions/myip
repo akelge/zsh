@@ -1,0 +1,11 @@
+local IP_VER=${1:-""}
+local DNS="resolver1.opendns.com"
+
+if [[ "$IP_VER" == "-4" ]]; then
+		dig -4 +short ANY myip.opendns.com @$DNS
+elif [[ "$IP_VER" == "-6" ]]; then
+		dig -6 +short ANY myip.opendns.com @$DNS 2>/dev/null
+else
+		dig -4 +short ANY myip.opendns.com @$DNS
+		dig -6 +short ANY myip.opendns.com @$DNS 2>/dev/null
+fi
