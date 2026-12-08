@@ -1,3 +1,4 @@
+# myip [-4|-6]
 local -a dig_opts=(+short +time=2 +tries=1)
 local -a fams
 
@@ -10,7 +11,7 @@ case "${1:-}" in
   -4) fams=(4) ;;
   -6) fams=(6) ;;
   "") fams=(4 6) ;;
-  *)  print -u2 "myip: invalid option '$1' (use -4 o -6)"
+  *)  print -u2 "myip: opzione non valida '$1' (usa -4 o -6)"
       return 64 ;;
 esac
 
