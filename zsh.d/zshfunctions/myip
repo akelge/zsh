@@ -1,0 +1,26 @@
+local -a dig_opts=(+short +time=2 +tries=1)
+local -a fams
+
+# famiglia -> tipo record -> resolver (IP diretti, niente lookup extra)
+local -A rec dns
+rec=( 4 A   6 AAAA )
+dns=( 4 208.67.222.222   6 2620:119:35::35 )
+
+case "${1:-}" in
+  -4) fams=(4) ;;
+  -6) fams=(6) ;;
+  "") fams=(4 6) ;;
+  *)  print -u2 "myip: invalid option '$1' (use -4 o -6)"
+      return 64 ;;
+esac
+
+local f ip found=1
+for f in "${fams[@]}"; do
+  ip=$(dig "-$f" "${dig_opts[@]}" "${rec[$f]}" myip.opendns.com "@${dns[$f]}" 2>/dev/null)
+  if [[ -n $ip ]]; then
+    print -r -- "$ip"
+    found=0
+  fi
+done
+
+return $found
