@@ -1,52 +1,45 @@
 #######################################################################################
 # Colorize terminal
-autoload colors zsh/terminfo
+autoload -Uz colors
 zmodload zsh/terminfo
 
-if [[ "$terminfo[colors]" -ge 8 ]]; then
+if (( ${terminfo[colors]:-0} >= 8 )); then
     colors
 fi
-# for color in RED GREEN YELLOW BLUE MAGENTA CYAN WHITE; do
-    # eval PR_$color='%{$terminfo[bold]$fg[${(L)color}]%}'
-    # eval PR_LIGHT_$color='%{$fg[${(L)color}]%}'
-    # # (( count = $count + 1 ))
-# done
-# PR_NO_COLOR="%{$terminfo[sgr0]%}"
-
-# unset color
-#
 
 typeset -Ag FX FG BG
 
 FX=(
-    reset     "%{[00m%}"
-    bold      "%{[01m%}" no-bold      "%{[22m%}"
-    italic    "%{[03m%}" no-italic    "%{[23m%}"
-    underline "%{[04m%}" no-underline "%{[24m%}"
-    blink     "%{[05m%}" no-blink     "%{[25m%}"
-    reverse   "%{[07m%}" no-reverse   "%{[27m%}"
+    reset     $'%{\e[00m%}'
+    bold      $'%{\e[01m%}' no-bold      $'%{\e[22m%}'
+    italic    $'%{\e[03m%}' no-italic    $'%{\e[23m%}'
+    underline $'%{\e[04m%}' no-underline $'%{\e[24m%}'
+    blink     $'%{\e[05m%}' no-blink     $'%{\e[25m%}'
+    reverse   $'%{\e[07m%}' no-reverse   $'%{\e[27m%}'
 )
 
-for color in {000..255}; do
-    FG[$color]="%{[38;5;${color}m%}"
-    BG[$color]="%{[48;5;${color}m%}"
+for code in {000..255}; do
+    FG[$code]=$'%{\e[38;5;'"$code"$'m%}'
+    BG[$code]=$'%{\e[48;5;'"$code"$'m%}'
 done
-
+unset code
 
 ZSH_SPECTRUM_TEXT=${ZSH_SPECTRUM_TEXT:-Arma virumque cano Troiae qui primus ab oris}
 
 # Show all 256 colors with color number
-function spectrum_ls() {
-  for code in {000..255}; do
-    # print -P -- "$code: %F{$code}$ZSH_SPECTRUM_TEXT%f"
-    print -P -- "$FG[$code]$code: $ZSH_SPECTRUM_TEXT $FX[reset]"
-  done
+spectrum_ls() {
+    emulate -L zsh
+    local code
+    for code in {000..255}; do
+        print -P -- "${FG[$code]}$code: $ZSH_SPECTRUM_TEXT ${FX[reset]}"
+    done
 }
 
 # Show all 256 colors where the background is set to specific color
-function spectrum_bls() {
-  for code in {000..255}; do
-    print -P -- "$BG[$code]$code: $ZSH_SPECTRUM_TEXT $FX[reset]"
-  done
+spectrum_bls() {
+    emulate -L zsh
+    local code
+    for code in {000..255}; do
+        print -P -- "${BG[$code]}$code: $ZSH_SPECTRUM_TEXT ${FX[reset]}"
+    done
 }
-#  vim: set ts=4 sw=4 tw=0 ft=zsh : 

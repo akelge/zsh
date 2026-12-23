@@ -1,6 +1,8 @@
-File 99-local.zsh is autocreated in zsh.d and zsh.d/$KERNEL
+File 99-local.zsh is an optional, untracked local override file in zsh.d
+and zsh.d/$KERNEL. It is not created automatically; create it yourself when
+you need machine-specific settings.
 
-Useful customizations that you can add are
+Useful customizations you can add are:
 
 prompt <promptname> - redefine prompt
 

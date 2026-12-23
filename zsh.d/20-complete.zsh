@@ -1,33 +1,37 @@
-# 1. Setup paths and load required native speed modules
-local ZCOMPDUMP="${ZDOTDIR:-$HOME}/.zcompdump"
-zmodload zsh/stat
-zmodload zsh/datetime # Required for EPOCHSECONDS to work in the math check below
+#######################################################################################
+# Completion setup
+#
+# Cache compinit output in ${ZDOTDIR:-$HOME}/.zcompdump. If the dump is missing
+# or older than 24 hours, run a full audit and refresh its mtime; otherwise skip
+# the audit with -C for faster startup.
+#######################################################################################
 
-# 2. Load completion systems
+zmodload zsh/stat zsh/datetime
+
+typeset -g ZCOMPDUMP="${ZDOTDIR:-$HOME}/.zcompdump"
+
 autoload -Uz compinit bashcompinit
 
-# 3. Cache invalidation logic (runs once every 24 hours)
-if [[ ! -f "$ZCOMPDUMP" ]] || (( $(zstat +mtime "$ZCOMPDUMP") < EPOCHSECONDS - 86400 )); then
-  # Secure initialization (Full audit)
-  compinit -d "$ZCOMPDUMP"
-  
-  # Fast, native 'touch' equivalent without spawning an external process
-  # This uses Zsh's built-in multios/redirection to update the mtime
-  (: >> "$ZCOMPDUMP") 2>/dev/null
+if [[ ! -f $ZCOMPDUMP ]] || (( $(zstat +mtime "$ZCOMPDUMP") < EPOCHSECONDS - 86400 )); then
+    # Full security audit; rewrites the dump only if completions changed.
+    compinit -d "$ZCOMPDUMP"
 
-  # Truly compile in the background (&!) so it doesn't block startup
-  zcompile "$ZCOMPDUMP" &!
+    # Ensure compinit does not rerun the audit on every shell for the next 24h.
+    command touch -c -- "$ZCOMPDUMP"
+
+    # Compile the dump in the background without blocking startup.
+    zcompile "$ZCOMPDUMP" &!
 else
-  # Fast Path: Skip security audit (-C) 
-  compinit -C -d "$ZCOMPDUMP"
+    # Trust the recent dump and skip the security audit.
+    compinit -C -d "$ZCOMPDUMP"
 fi
 
-# Load bash completion compatibility
+# Bash-style completion support (used by terragrunt's `complete` registration).
 bashcompinit
 
-# ---------------------------------------------------------------------
-# 4. Completion Styles (Zstyle)
-# ---------------------------------------------------------------------
+#######################################################################################
+# Completion styles
+#######################################################################################
 
 # Allow approximate matching (typo correction)
 zstyle ':completion:*' completer _complete _match _approximate

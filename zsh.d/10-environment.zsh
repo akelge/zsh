@@ -45,13 +45,13 @@ PAGER=/usr/bin/less
 export LESS
 export PAGER
 
-local LESSOPEN_SCRIPT=$(whence lesspipe lesspipe.sh)
-if [ $LESSOPEN_SCRIPT ]; then
-    LESSOPEN="|${LESSOPEN_SCRIPT} %s"
-    LESS_ADVANCED_PREPROCESSOR=1
-
-    export LESSOPEN
-    export LESS_ADVANCED_PREPROCESSOR
+# Enable lesspipe if available
+if (( $+commands[lesspipe] )); then
+    export LESSOPEN="|$commands[lesspipe] %s"
+    export LESS_ADVANCED_PREPROCESSOR=1
+elif (( $+commands[lesspipe.sh] )); then
+    export LESSOPEN="|$commands[lesspipe.sh] %s"
+    export LESS_ADVANCED_PREPROCESSOR=1
 fi
 
 # Set umask to collaborative mode

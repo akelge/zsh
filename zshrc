@@ -13,8 +13,14 @@
 # profiling data at startup
 # zmodload zsh/zprof
 
-# Default PATH
-PATH="/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:$HOME/bin"
+# Default PATH: keep standard locations first, then preserve inherited/extra paths.
+path=(
+    /usr/local/bin /usr/bin /bin
+    /usr/local/sbin /usr/sbin /sbin
+    "$HOME/bin"
+    $path
+)
+typeset -U path
 
 # Determine zsh conf file position.
 local BASE="/etc"
