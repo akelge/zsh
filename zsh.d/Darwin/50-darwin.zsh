@@ -20,10 +20,9 @@ alias lsrebuild='/System/Library/Frameworks/CoreServices.framework/Versions/A/Fr
 
 export RESTICPROFILEDIR="$HOME/.config/resticprofile"
 
-function resticprofile {
-    cd $RESTICPROFILEDIR
-    command resticprofile $*
-    cd $OLDPWD
+resticprofile() {
+    emulate -L zsh
+    ( cd -- "$RESTICPROFILEDIR" && command resticprofile "$@" )
 }
 
 #  vim: set ts=4 sw=4 tw=0 ft=zsh :

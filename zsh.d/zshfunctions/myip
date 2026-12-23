@@ -1,17 +1,24 @@
+emulate -L zsh
+
 # myip [-4|-6]
 local -a dig_opts=(+short +time=2 +tries=1)
 local -a fams
 
-# famiglia -> tipo record -> resolver (IP diretti, niente lookup extra)
+# family -> record type -> resolver (direct IPs, no extra lookup)
 local -A rec dns
 rec=( 4 A   6 AAAA )
 dns=( 4 208.67.222.222   6 2620:119:35::35 )
+
+if ! command -v dig > /dev/null 2>&1; then
+    print -u2 -- "myip: dig not found"
+    return 1
+fi
 
 case "${1:-}" in
   -4) fams=(4) ;;
   -6) fams=(6) ;;
   "") fams=(4 6) ;;
-  *)  print -u2 "myip: opzione non valida '$1' (usa -4 o -6)"
+  *)  print -u2 -- "myip: invalid option '$1' (use -4 or -6)"
       return 64 ;;
 esac
 

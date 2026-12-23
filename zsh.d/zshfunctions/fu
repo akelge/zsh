@@ -1,0 +1,11 @@
+emulate -L zsh
+
+local last
+last=$(fc -ln -1) || return
+
+if [[ -z ${last//[[:space:]]/} ]]; then
+    print -u2 -- "fu: no previous command"
+    return 1
+fi
+
+eval "sudo $last"

@@ -5,59 +5,51 @@
 zmodload -F zsh/stat b:zstat
 zmodload zsh/datetime
 
-# 1. Prepare (but don't execute) modules
-autoload -Uz add-zsh-hook vcs_info async
-
-# 2. Autoload your custom library
-# Ensure $LIBRARY is correctly defined before this point!
+# 1. Prepare modules and autoload custom functions
+autoload -Uz add-zsh-hook
 autoload -U $LIBRARY/zshfunctions/*(.:t)
 
-# 3. Callback: what to do when fetch finishes
+# 2. Callback: refresh prompt when a background fetch finishes
 git_callback() {
     zle reset-prompt
 }
 
-# 4. Initialization: This is where we fix the "command not found"
+# 3. Initialize the async worker on first use
 init_vcs_worker() {
-    # If async_start_worker doesn't exist, we need to initialize the library
     if ! (( $+functions[async_start_worker] )); then
-        async  # This loads the actual async functions into memory
+        async
     fi
 
-    # Initialize the async engine if it hasn't been already
-    async_init 2>/dev/null 
-
+    async_init 2>/dev/null
     async_start_worker vcs_info -u -n
     async_register_callback vcs_info git_callback
 }
 
-# 5. Fast Check: Use Zsh builtins instead of 'date' (No shell forks!)
+# 4. Check whether the current repo has not been fetched recently
 should_fetch() {
-    local last_fetch_file=".git/FETCH_HEAD"
-    [[ ! -f "$last_fetch_file" ]] && return 0
-    
-    local last_mod
-    # zstat is much faster than the external 'date' command
-    zstat -A last_mod +mtime "$last_fetch_file" 2>/dev/null || return 0
-    
-    local diff=$(( EPOCHSECONDS - last_mod ))
-    local threshold=$(( ${FETCH_INTERVAL_MIN:-5} * 60 ))
+    local fetch_head
+    fetch_head=$(command git rev-parse --git-path FETCH_HEAD 2>/dev/null) || return 0
+    [[ -f $fetch_head ]] || return 0
 
+    local -a last_mod
+    zstat -A last_mod +mtime "$fetch_head" 2>/dev/null || return 0
+
+    local diff=$(( EPOCHSECONDS - last_mod[1] ))
+    local threshold=$(( ${FETCH_INTERVAL_MIN:-5} * 60 ))
     (( diff > threshold ))
 }
 
-# 6. Core Function
+# 5. Run a throttled background fetch for the current repository
 check_git_status_async() {
-    if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-        if should_fetch; then
-            # Attempt to run the job; if it fails (worker not started), init it
-            if ! async_job vcs_info "git fetch --quiet" 2>/dev/null; then
-                init_vcs_worker
-                async_job vcs_info "git fetch --quiet"
-            fi
-        fi
+    command git rev-parse --is-inside-work-tree > /dev/null 2>&1 || return 0
+    should_fetch || return 0
+
+    local -a job=(git -C "$PWD" fetch --quiet)
+    if ! async_job vcs_info "${job[@]}" 2>/dev/null; then
+        init_vcs_worker
+        async_job vcs_info "${job[@]}"
     fi
 }
 
-# 7. Hook
+# 6. Hook
 add-zsh-hook chpwd check_git_status_async

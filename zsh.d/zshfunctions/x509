@@ -1,43 +1,61 @@
+emulate -L zsh
+
 usage() {
-  echo "x509 <certfile>"
-  echo "x509 -r <hostname:port>"
+    print -- "x509 <certfile>"
+    print -- "x509 -r <hostname:port>"
 }
 
-if [ $# -eq 0 ]; then
-  usage
-  return 0
-fi
-
-help=0
-remote=0
-
-while getopts ":hr:" arg; do
-  case $arg in
-    r)
-      remote=1
-      host=$OPTARG
-      hostname=$(echo $host|cut -d: -f1)
-      ;;
-    h|*) help=1
-      ;;
-  esac
-done
-
-if [ $help -eq 1 ]; then
-  usage
-  return 0
-fi
-
-if [ $remote -eq 0 ]; then
-  if [ -f $* ]; then 
-    openssl x509 -in $* -noout -text
-  else
-    echo "$* not found"
+if (( $# == 0 )); then
     usage
     return 0
-  fi
-else
-  openssl s_client -connect $host -servername $hostname < /dev/null | openssl x509 -noout -text
 fi
 
-# vim: set ts=2 sw=2 tw=0 ft=sh :
+local help=0 remote=0 host hostname flag
+while getopts ':hr:' flag; do
+    case $flag in
+        h)
+            help=1
+            ;;
+        r)
+            remote=1
+            host=$OPTARG
+            if [[ $host == \[*\]:* ]]; then
+                hostname=${${host#\[}%\]:*}
+            else
+                hostname=${host%%:*}
+            fi
+            ;;
+        ':')
+            print -u2 -- "x509: option -$OPTARG requires an argument"
+            usage
+            return 2
+            ;;
+        '?')
+            print -u2 -- "x509: unknown option -$OPTARG"
+            usage
+            return 2
+            ;;
+    esac
+done
+shift $(( OPTIND - 1 ))
+
+if (( help )); then
+    usage
+    return 0
+fi
+
+if (( remote )); then
+    openssl s_client -connect "$host" -servername "$hostname" < /dev/null | openssl x509 -noout -text
+elif (( $# == 0 )); then
+    usage
+    return 1
+else
+    local certfile=$1
+    if [[ -r $certfile ]]; then
+        openssl x509 -in "$certfile" -noout -text
+    else
+        print -u2 -- "$certfile not found"
+        usage
+        return 1
+    fi
+fi

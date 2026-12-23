@@ -1,0 +1,21 @@
+emulate -L zsh
+
+local kube_dir=$HOME/.kube
+local config=$kube_dir/config
+local -a configs=("$kube_dir/configs"/*(N))
+
+if (( ${#configs} == 0 )); then
+    print -u2 -- "kk: no config files found in $kube_dir/configs"
+    return 1
+fi
+
+local tmp
+tmp=$(mktemp "$kube_dir/config.tmp.XXXXXX") || return
+
+if kubectl konfig merge "${configs[@]}" > "$tmp"; then
+    mv -f -- "$tmp" "$config"
+else
+    local ret=$?
+    rm -f -- "$tmp"
+    return $ret
+fi

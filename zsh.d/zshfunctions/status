@@ -1,60 +1,58 @@
-local cpu_type
+emulate -L zsh
 
-echo
+print
 
-KERNEL=$(uname -s)
+local kernel cpu_type
+kernel=$(uname -s)
 
-if [[ "$KERNEL" = "Darwin" ]]; then
-  cpu_type=$(sysctl -n machdep.cpu.brand_string)
-elif [[ "$KERNEL" = "Linux" ]]; then
-  cpu_type=$(sed -n '/model name/ {s/.*: //;p;q;}' /proc/cpuinfo)
+if [[ $kernel == Darwin ]]; then
+    cpu_type=$(sysctl -n machdep.cpu.brand_string)
+elif [[ $kernel == Linux ]]; then
+    cpu_type=$(sed -n '/model name/ {s/.*: //;p;q;}' /proc/cpuinfo)
 fi
 
-print -P "$FX[bold]Kernel:$FX[reset] $KERNEL"
+print -P "$FX[bold]Kernel:$FX[reset] $kernel"
 print -P "$FX[bold]CPU type: $FX[reset]$cpu_type"
 print -P "$FX[bold]Library:$FX[reset] $LIBRARY"
 
-echo
+print
 
-if [ $HOMEBREW_PREFIX ]; then
-  print -P "$FX[bold]Homebrew enabled: $FG[002]yes$FX[reset]"
-  print -P "$FX[bold]Homebrew prefix: $FG[002]$HOMEBREW_PREFIX$FX[reset]"
+if [[ -n ${HOMEBREW_PREFIX:-} ]]; then
+    print -P "$FX[bold]Homebrew enabled: $FG[002]yes$FX[reset]"
+    print -P "$FX[bold]Homebrew prefix: $FG[002]$HOMEBREW_PREFIX$FX[reset]"
 else
-  print -P "$FX[bold]Homebrew enabled: $FG[001]no$FX[reset]"
+    print -P "$FX[bold]Homebrew enabled: $FG[001]no$FX[reset]"
 fi
 
 print -nP "\n$FX[bold]iTerm2 integration: "
-if [ -e $HOME/.iterm2_shell_integration.zsh ]; then
-  print -P "$FG[002]present$FX[reset]"
+if [[ -e $HOME/.iterm2_shell_integration.zsh ]]; then
+    print -P "$FG[002]present$FX[reset]"
 else
     print -P "$FG[001]absent$FX[reset]"
 fi
 
-echo
+print
 
+local plugin
 for plugin in thefuck pyenv kubectl aws; do
-  print -nP "$FX[bold]$plugin: "
-  if type $plugin > /dev/null; then
-    print -P "$FG[002]installed$FX[reset]"
-  else
-    print -P "$FG[001]absent$FX[reset]"
-  fi
+    print -nP "$FX[bold]$plugin: "
+    if command -v "$plugin" > /dev/null 2>&1; then
+        print -P "$FG[002]installed$FX[reset]"
+    else
+        print -P "$FG[001]absent$FX[reset]"
+    fi
 done
 
 print -nP "$FX[bold]zsh z: "
-if [ -e $LIBRARY/plugins/zsh-z/zsh-z.plugin.zsh ]; then
-  print -P "$FG[002]present$FX[reset]"
+if command -v zoxide > /dev/null 2>&1 || [[ -e $LIBRARY/plugins/zsh-z/zsh-z.plugin.zsh ]]; then
+    print -P "$FG[002]present$FX[reset]"
 else
     print -P "$FG[001]absent$FX[reset]"
 fi
 
-echo
-
 print -nP "$FX[bold]oh-my-posh: "
-if type oh-my-posh > /dev/null; then
-  print -P "$FG[002]installed$FX[reset] $FX[bold]- theme: $FG[002]$POSH_THEME$FX[reset]"
+if command -v oh-my-posh > /dev/null 2>&1; then
+    print -P "$FG[002]installed$FX[reset] $FX[bold]- theme: $FG[002]${POSH_THEME:-}$FX[reset]"
 else
-  print -P "$FG[001]absent$FX[reset]"
+    print -P "$FG[001]absent$FX[reset]"
 fi
-
-# vim: set ts=2 sw=2 tw=0 ft=sh :

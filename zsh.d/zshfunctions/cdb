@@ -1,5 +1,13 @@
-if [ -d $1 ]; then
-    cd $1
+emulate -L zsh
+
+if (( $# == 0 )); then
+    print -u2 -- "usage: cdb <directory|file>"
+    return 1
+fi
+
+local target=$1
+if [[ -d $target ]]; then
+    cd -- "$target"
 else
-    cd `dirname $1`
+    cd -- "${target:h}"
 fi

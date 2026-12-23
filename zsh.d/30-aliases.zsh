@@ -12,13 +12,12 @@ alias cls='clear'
 
 alias dc=cd
 alias les=less
-alias fu='sudo $(fc -ln -1)'
 # alias sudo='sudo '
 
 alias mkdir='mkdir -p'
 alias zap='rm -rf'
 # alias ftail='tail -f'
-alias grep='grep --colour'
+alias grep='grep --color=auto'
 
 alias ns='host -t ns'
 alias mx='host -t mx'
@@ -34,7 +33,6 @@ alias ptr='host -t ptr'
 # alias delkey="ssh-keygen -R "
 
 alias k=kubectl
-alias kk='kubectl konfig merge ~/.kube/configs/* > ~/.kube/config'
 
 # Global Aliases
 #

@@ -29,13 +29,20 @@ local BASE="/etc"
 local LIBRARY=${BASE}/zsh.d
 local KERNLIB=${LIBRARY}/$(uname -s)
 
-for lib in $KERNLIB $LIBRARY; do
-  [ -d $lib/zshfunctions ] && fpath=($lib/zshfunctions $fpath)
-  [ -d $lib/completions ] && fpath=($lib/completions $fpath)
+# Remove duplicate entries (e.g. inherited FPATH / repeated brew shellenv)
+typeset -U fpath
 
-  for zshFile in $lib/[0-9]*.zsh; do
-    # echo $zshFile
-    source $zshFile
+# Platform directory is sourced before generic files so its early bootstrap
+# (e.g. brew shellenv/FPATH on macOS) is active before 20-complete runs compinit.
+for lib in "$KERNLIB" "$LIBRARY"; do
+  # Repo functions take priority; repo completions are fallback only,
+  # so system/Homebrew completions earlier in fpath win when available.
+  [ -d "$lib/zshfunctions" ] && fpath=("$lib/zshfunctions" $fpath)
+  [ -d "$lib/completions" ] && fpath+=("$lib/completions")
+
+  for zshFile in "$lib"/[0-9]*.zsh(N); do
+    # echo "$zshFile"
+    source "$zshFile"
   done
 done
 
